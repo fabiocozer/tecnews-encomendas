@@ -18,7 +18,7 @@ import type {
   DashboardSummary,
   PackageRecord,
 } from '@shared/types';
-import { api, getApiBaseUrl, isNativeApp } from './lib/api';
+import { api, getApiBaseUrl, isOfflineDemoMode } from './lib/api';
 import { DashboardView } from './pages/DashboardView';
 import { ReceivePackageView } from './pages/ReceivePackageView';
 import { PackagesView } from './pages/PackagesView';
@@ -48,9 +48,7 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [pickupPkg, setPickupPkg] = useState<PackageRecord | null>(null);
-  const [serverModalOpen, setServerModalOpen] = useState(
-    () => isNativeApp() && !getApiBaseUrl(),
-  );
+  const [serverModalOpen, setServerModalOpen] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -69,9 +67,9 @@ export default function App() {
         api.getDashboard(selectedCondoId),
         api.getSettings(),
       ]);
-      setCondominiums(condos);
-      setDashboard(dash);
-      setSettings(cfg);
+      setCondominiums(Array.isArray(condos) ? condos : []);
+      setDashboard(dash && typeof dash === 'object' ? dash : null);
+      setSettings(cfg && typeof cfg === 'object' ? cfg : null);
       setConnectionError(null);
     } catch (err) {
       const msg =
@@ -230,6 +228,26 @@ export default function App() {
 
         {/* Page Container */}
         <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+          {isOfflineDemoMode() && (
+            <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3.5 text-xs text-sky-100 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="font-semibold text-sky-200">
+                  Modo Demonstração Local no Celular (Dados Fictícios)
+                </div>
+                <div className="text-sky-200/80">
+                  Você já pode testar todas as telas aqui. Para sincronizar com o servidor da central e usar Gemini IA, conecte no botão ao lado.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setServerModalOpen(true)}
+                className="shrink-0 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400"
+              >
+                Conectar Servidor
+              </button>
+            </div>
+          )}
+
           {connectionError && (
             <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-200 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2.5">
